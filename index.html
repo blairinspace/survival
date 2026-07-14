@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survival Tracker — FFG Star Wars</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#30363d;
+    --text:#e6edf3; --dim:#8b949e; --accent:#58a6ff; --gold:#e3b341;
+    --good:#3fb950; --warn:#d29922; --bad:#f85149; --crit:#ff2e2e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;padding:14px}
+  h1{font-size:20px;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+  .sub{color:var(--dim);font-size:12px;margin-top:2px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12.5px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:#1f3a5f;border-color:var(--accent)}
+  select,input{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:12.5px}
+  input[type=number]{width:64px}
+  .topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin:12px 0}
+  .group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .label{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+  .clock{font-size:16px;color:var(--gold);font-weight:600;min-width:140px}
+  .supplies{display:flex;gap:16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+  .supply b{color:var(--accent);font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .card.dead{border-color:var(--crit);box-shadow:0 0 12px rgba(255,46,46,.35)}
+  .card.uncon{border-color:var(--warn)}
+  .cardhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  .cname{font-size:16px;font-weight:700}
+  .cmeta{color:var(--dim);font-size:11px}
+  .trait{color:#9d8cff;font-size:11px;font-style:italic;margin:2px 0 8px}
+  .needrow{display:flex;align-items:center;gap:6px;margin:5px 0}
+  .needlabel{width:56px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;cursor:pointer}
+  .needlabel:hover{color:var(--accent)}
+  .barwrap{flex:1;height:14px;background:#0a0e14;border:1px solid var(--border);border-radius:7px;overflow:hidden;position:relative}
+  .bar{height:100%;border-radius:7px;transition:width .3s}
+  .barval{position:absolute;right:6px;top:0;font-size:10px;line-height:14px;color:#fff;text-shadow:0 0 3px #000}
+  .mini{font-size:10.5px;padding:2px 6px}
+  .exwrap{margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+  .exbar{height:20px}
+  .exbar .barval{line-height:20px;font-size:12px;font-weight:700}
+  .tierbadge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+  .fx{font-size:12px;color:var(--text);margin-top:6px;line-height:1.45;background:var(--panel2);border-radius:6px;padding:6px 8px}
+  .tallies{display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+  .tallies b{font-size:14px}
+  .strain b{color:var(--warn)} .wounds b{color:var(--bad)}
+  .log{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:14px;max-height:260px;overflow-y:auto}
+  .log p{font-size:12px;padding:2px 0;border-bottom:1px dotted #21262d;color:var(--dim)}
+  .log p b{color:var(--text)}
+  .log .lw{color:var(--warn)} .log .lb{color:var(--bad)}
+  .tabs{display:flex;gap:8px;margin:12px 0}
+  .tabs button.on{background:#1f3a5f;border-color:var(--accent)}
+  #rules{display:none;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;line-height:1.6}
+  #rules h2{color:var(--gold);font-size:16px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:1px}
+  #rules h2:first-child{margin-top:0}
+  #rules table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12.5px}
+  #rules th,#rules td{border:1px solid var(--border);padding:5px 8px;text-align:left}
+  #rules th{background:var(--panel2);color:var(--accent)}
+  #rules p{font-size:13px;color:var(--text);margin:6px 0}
+  .dice{font-weight:700}
+  .setb{color:#a5a5a5}.chal{color:#f85149}.diff{color:#b57edc}
+  @media print{ body{background:#fff;color:#000} #tracker,.topbar,.supplies,.tabs{display:none!important} #rules{display:block!important;border:none;color:#000} #rules p,#rules td{color:#000} }
+</style>
+</head>
+<body>
+
+<h1>⬢ Survival Tracker</h1>
+<div class="sub">FFG Star Wars RPG — sleep · rest · water · hunger → compounded exhaustion</div>
+
+<div class="topbar">
+  <div class="group">
+    <span class="clock" id="clock"></span>
+    <button class="primary" onclick="advance(1)">+1 hr</button>
+    <button class="primary" onclick="advance(4)">+4 hr</button>
+    <button class="primary" onclick="advance(8)">+8 hr</button>
+    <input type="number" id="customHrs" min="1" max="168" value="12">
+    <button onclick="advance(parseInt(document.getElementById('customHrs').value)||1)">Advance</button>
+  </div>
+  <div class="group">
+    <span class="label">Environment</span>
+    <select id="envSel" onchange="setEnv(this.value)"></select>
+  </div>
+  <div class="group">
+    <span class="label">View</span>
+    <select id="viewSel" onchange="setView(this.value)"></select>
+  </div>
+  <div class="group">
+    <button onclick="exportState()">💾 Save</button>
+    <button onclick="document.getElementById('importFile').click()">📂 Load</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importState(this)">
+    <button onclick="resetAll()">↺ Reset</button>
+  </div>
+</div>
+
+<div class="supplies">
+  <span class="label">Party Supplies</span>
+  <span class="supply">💧 Water: <b id="supWater"></b> oz (<span id="supCanteens"></span> canteens)</span>
+  <span class="supply">🍞 Rations: <b id="supRations"></b></span>
+  <button class="mini" onclick="editSupply('water')">edit water</button>
+  <button class="mini" onclick="editSupply('rations')">edit rations</button>
+  <button class="mini" onclick="addSupply(20,0)">+1 canteen</button>
+  <button class="mini" onclick="addSupply(0,1)">+1 ration</button>
+</div>
+
+<div class="tabs">
+  <button id="tabT" class="on" onclick="showTab('tracker')">Tracker</button>
+  <button id="tabR" onclick="showTab('rules')">Rules Reference</button>
+</div>
+
+<div id="tracker"><div class="grid" id="cards"></div>
+<div class="log" id="log"><p><b>— Event log —</b></p></div>
+</div>
+
+<div id="rules"></div>
+
+<script>
+/* ============ CONFIGURATION ============ */
+const OZ_PER_CANTEEN = 20;
+const BASE = { water: 100/72, hunger: 1.5, sleepAwake: 2.1 }; // pts/hr
+
+const ENVS = {
+  temperate:{label:'Temperate',        water:1.00, hunger:1.0, rest:1.0},
+  hot:      {label:'Hot / Arid',       water:1.75, hunger:1.0, rest:1.25, heat:true},
+  scorching:{label:'Extreme Heat',     water:2.50, hunger:1.1, rest:1.50, heat:true},
+  humid:    {label:'Humid / Jungle',   water:1.40, hunger:1.0, rest:1.20, heat:true},
+  cold:     {label:'Cold',             water:1.10, hunger:1.4, rest:1.25, cold:true},
+  frozen:   {label:'Extreme Cold',     water:1.20, hunger:1.8, rest:1.50, cold:true},
+  thin:     {label:'Thin Atmosphere',  water:1.30, hunger:1.2, rest:1.60}
+};
+
+const ACTS = {
+  sleeping:{label:'😴 Sleeping',          water:0.7, hunger:0.5, rest:-8.0},
+  resting: {label:'🪑 Resting',           water:0.8, hunger:0.8, rest:-5.0},
+  light:   {label:'🚶 Light activity',    water:1.0, hunger:1.0, rest:+1.0},
+  travel:  {label:'🥾 Traveling',         water:1.3, hunger:1.2, rest:+2.5},
+  strenuous:{label:'⚔️ Strenuous/Combat', water:1.8, hunger:1.5, rest:+6.0}
+};
+
+/* Per-character physiology.
+   waterOz  = ounces needed per day (temperate, light activity)
+   rations  = rations consumed per full meal (Pike/Kata = smallest = 1.0 base unit)
+   mods: heatAdapt/coldAdapt <1 shrink environmental penalty; rates >1 = drains faster;
+         exhaustMult scales final exhaustion; sleepNeed = hrs of sleep for full recovery */
+const CHARS = [
+ {id:'cal',   name:'Cal Kestis',  species:'Human', h:`5'11"`, build:'Slender/Muscular', sex:'M',
+  waterOz:60, rations:1.5, mods:{},
+  trait:'Baseline human physiology.'},
+ {id:'bode',  name:'Bode Akuna',  species:'Human', h:`6'8"`,  build:'Muscular', sex:'M',
+  waterOz:80, rations:2.0, mods:{hungerRate:1.15},
+  trait:'Massive frame — highest food & water demand; hunger sets in 15% faster.'},
+ {id:'tann',  name:'Tann',        species:"Twi'lek", h:`6'1"`, build:'Average', sex:'F',
+  waterOz:60, rations:1.5, mods:{heatAdapt:0.5},
+  trait:'Ryloth heritage — heat raises her water needs only half as much.'},
+ {id:'gibbs', name:'Gibbs',       species:'Human', h:`5'5"`,  build:'Muscular', sex:'M',
+  waterOz:60, rations:1.5, mods:{},
+  trait:'Compact and dense — burns fuel like a much bigger man.'},
+ {id:'pike',  name:'Pike',        species:'Squib', h:`4'0"`,  build:'Slender', sex:'M',
+  waterOz:40, rations:1.0, mods:{hungerRate:1.2, restRate:0.9},
+  trait:'Small, racing metabolism — needs the least food but gets hungry 20% faster; tireless scavenger (fatigues 10% slower).'},
+ {id:'merrin',name:'Merrin',      species:'Dathomirian Zabrak', h:`5'8"`, build:'Slender', sex:'F',
+  waterOz:50, rations:1.25, mods:{exhaustMult:0.9, coldAdapt:0.75},
+  trait:'Zabrak resilience — exhaustion bites 10% less; hardened to Dathomir\'s harsh climate.'},
+ {id:'kata',  name:'Kata Akuna',  species:'Human (child)', h:`4'2"`, build:'Slender', sex:'F',
+  waterOz:40, rations:1.0, mods:{sleepRate:1.25, sleepNeed:10, exhaustMult:1.1, waterRate:1.1},
+  trait:'Child — needs ~10 hrs of sleep, dehydrates 10% faster, and exhaustion hits 10% harder.'}
+];
+
+/* Exhaustion tiers — FFG narrative-dice effects */
+const TIERS = [
+ {min:0,  name:'Fresh',      color:'#3fb950', strain:0, wounds:0,
+  fx:'No penalties.'},
+ {min:15, name:'Weary',      color:'#9acd32', strain:0, wounds:0,
+  fx:'Add <span class="dice setb">1 Setback ■</span> to all skill checks.'},
+ {min:30, name:'Fatigued',   color:'#d29922', strain:0, wounds:0,
+  fx:'Add <span class="dice setb">2 Setback ■■</span> to all checks. Overland travel speed ×¾.'},
+ {min:45, name:'Exhausted',  color:'#e8590c', strain:1, wounds:0,
+  fx:'<span class="dice setb">2 Setback ■■</span> + <span class="dice chal">upgrade difficulty once</span> (◆→<b class="chal">✦ Challenge</b>) on all checks. Brawn &amp; Agility count as 1 lower (min 1). Speed ×½. <b class="lw">Suffer 1 strain / hour.</b>'},
+ {min:60, name:'Critical',   color:'#f85149', strain:2, wounds:0,
+  fx:'<span class="dice setb">3 Setback ■■■</span> + <span class="dice chal">upgrade difficulty twice</span>. ALL characteristics count as 1 lower (min 1). Moving requires 2 maneuvers; speed ×¼. <b class="lw">Suffer 2 strain / hour.</b>'},
+ {min:75, name:'Collapsing', color:'#ff2e2e', strain:3, wounds:0,
+  fx:'As Critical, and each hour of activity make a <b class="diff">Daunting (◆◆◆◆) Resilience check</b> or fall unconscious. <b class="lw">Suffer 3 strain / hour.</b>'},
+ {min:90, name:'DYING',      color:'#a40000', strain:3, wounds:1,
+  fx:'Body is shutting down. If driven by thirst or starvation: <b class="lb">1 wound / hour (ignores soak)</b> — exceeding wound threshold ⇒ death without aid. If driven only by sleep/fatigue, the body forces collapse: <b class="lw">unconscious until they sleep.</b> +3 strain / hour.'}
+];
+
+/* ============ STATE ============ */
+let S = null;
+function freshState(){
+  return {
+    hour:0, env:'temperate', view:'all',
+    waterOz: 60*OZ_PER_CANTEEN, rations: 90,  // ≈3 days for the full party
+    chars: CHARS.map(c => ({ id:c.id, activity:'light',
+      water:10, hunger:20, sleep:10, rest:10,
+      strain:0, wounds:0, wt:12, st:12, starveHrs:0, lastTier:0 })),
+    log: []
+  };
+}
+
+/* ============ CORE SIM ============ */
+function cfg(id){ return CHARS.find(c=>c.id===id); }
+function tierOf(x){ let t=TIERS[0]; for(const ti of TIERS){ if(x>=ti.min) t=ti; } return t; }
+
+function exhaustion(cs){
+  const c = cfg(cs.id);
+  let base = 0.40*cs.water + 0.25*cs.sleep + 0.20*cs.hunger + 0.15*cs.rest;
+  const crits = [cs.water,cs.sleep,cs.hunger,cs.rest].filter(v=>v>=70).length;
+  base += crits*8; // compounding: multiple critical needs stack
+  return Math.min(100, base*(c.mods.exhaustMult||1));
+}
+
+function envMult(m, adapt){ return m<=1 ? m : 1+(m-1)*(adapt??1); }
+
+function tick(cs){ // one hour for one character
+  const c = cfg(cs.id), env = ENVS[S.env], act = ACTS[cs.activity];
+  const events = [];
+
+  // Water
+  const wEnv = envMult(env.water, env.heat ? (c.mods.heatAdapt??1) : 1);
+  cs.water = Math.min(100, cs.water + BASE.water * act.water * wEnv * (c.mods.waterRate||1));
+
+  // Hunger
+  const hEnv = envMult(env.hunger, env.cold ? (c.mods.coldAdapt??1) : 1);
+  cs.hunger = Math.min(100, cs.hunger + BASE.hunger * act.hunger * hEnv * (c.mods.hungerRate||1));
+
+  // Rest (physical fatigue)
+  if(act.rest < 0) cs.rest = Math.max(0, cs.rest + act.rest);
+  else cs.rest = Math.min(100, cs.rest + act.rest * env.rest * (c.mods.restRate||1));
+
+  // Sleep
+  const prevSleep = cs.sleep;
+  if(cs.activity==='sleeping'){
+    cs.sleep = Math.max(0, cs.sleep - 100/(c.mods.sleepNeed||8));
+  } else {
+    cs.sleep = Math.min(100, cs.sleep + BASE.sleepAwake*(c.mods.sleepRate||1));
+    if(prevSleep<100 && cs.sleep>=100) events.push(['lw',`${c.name} can no longer stay awake — collapsing into sleep wherever they stand.`]);
+  }
+
+  // Exhaustion tier effects
+  const ex = exhaustion(cs);
+  const t = tierOf(ex);
+  const strainCap = cs.st>0 ? cs.st*2 : 999;
+  const woundCap  = cs.wt>0 ? cs.wt+10 : 999;
+  if(t.strain>0 && cs.activity!=='sleeping'){ cs.strain = Math.min(strainCap, cs.strain + t.strain); }
+  // DYING deals wounds only when driven by lethal needs (thirst/starvation);
+  // pure sleep/fatigue collapse knocks you out instead of killing you.
+  const lethal = cs.water>=85 || cs.hunger>=99.9;
+  if(t.wounds>0 && lethal && cs.wounds<woundCap){ cs.wounds += t.wounds; events.push(['lb',`${c.name} suffers ${t.wounds} wound (${t.name}).`]); }
+
+  // Need-specific criticals
+  if(cs.water>=90 && !(t.wounds>0 && lethal) && cs.wounds<woundCap){ cs.wounds += 1; events.push(['lb',`${c.name} suffers 1 wound — severe dehydration.`]); }
+  if(cs.hunger>=99.9){ cs.starveHrs++; if(cs.starveHrs%6===0 && cs.wounds<woundCap){ cs.wounds+=1; events.push(['lb',`${c.name} suffers 1 wound — starvation.`]); } }
+  else cs.starveHrs = 0;
+
+  // Tier change notice
+  const ti = TIERS.indexOf(t);
+  if(ti !== cs.lastTier){
+    events.push([ti>cs.lastTier?'lw':'', `${c.name} is now ${t.name} (exhaustion ${Math.round(ex)}).`]);
+    cs.lastTier = ti;
+  }
+  // Threshold breaches
+  if(cs.strain>=cs.st && cs.st>0) events.push(['lw',`${c.name} has exceeded strain threshold (${cs.strain}/${cs.st}) — UNCONSCIOUS.`]);
+  if(cs.wounds>cs.wt && cs.wt>0) events.push(['lb',`☠ ${c.name} has exceeded wound threshold (${cs.wounds}/${cs.wt}) — CRITICAL INJURY / DYING.`]);
+  return events;
+}
+
+function advance(hrs){
+  if(!hrs || hrs<1) return;
+  for(let h=0; h<hrs; h++){
+    S.hour++;
+    for(const cs of S.chars){
+      for(const ev of tick(cs)) logMsg(ev[1], ev[0]);
+    }
+  }
+  logMsg(`⏱ Advanced ${hrs} hr → ${clockStr()}.`);
+  render();
+}
+
+/* ============ CONSUMPTION ============ */
+function drink(id, oz){
+  const cs = S.chars.find(x=>x.id===id), c = cfg(id);
+  if(S.waterOz < oz){ logMsg(`Not enough water left for ${c.name} to drink ${oz} oz! (${Math.round(S.waterOz)} oz remain)`, 'lw'); render(); return; }
+  S.waterOz -= oz;
+  const pts = oz * (100/3) / c.waterOz;  // full daily ration of water offsets one day of temperate drain
+  cs.water = Math.max(0, cs.water - pts);
+  logMsg(`${c.name} drinks ${oz} oz (−${pts.toFixed(1)} thirst).`);
+  render();
+}
+function eat(id, size){
+  const cs = S.chars.find(x=>x.id===id), c = cfg(id);
+  const cost = +(c.rations*size).toFixed(2);
+  if(S.rations < cost){ logMsg(`Not enough rations for ${c.name} (needs ${cost}, have ${S.rations.toFixed(2)}).`, 'lw'); render(); return; }
+  S.rations = +(S.rations - cost).toFixed(2);
+  cs.hunger = Math.max(0, cs.hunger - 40*size);
+  cs.starveHrs = 0;
+  logMsg(`${c.name} eats a ${size>=1?'full meal':'snack'} (−${cost} rations).`);
+  render();
+}
+
+/* ============ UI ============ */
+function needColor(v){ return v<35 ? 'var(--good)' : v<60 ? 'var(--warn)' : v<85 ? 'var(--bad)' : 'var(--crit)'; }
+function clockStr(){ const d=Math.floor(S.hour/24)+1, h=(8+S.hour)%24; return `Day ${d} — ${String(h).padStart(2,'0')}:00`; }
+
+function needRow(cs, key, label, extras){
+  const v = cs[key];
+  return `<div class="needrow">
+    <span class="needlabel" title="Click to set value" onclick="editNeed('${cs.id}','${key}')">${label}</span>
+    <div class="barwrap"><div class="bar" style="width:${v}%;background:${needColor(v)}"></div><span class="barval">${Math.round(v)}</span></div>
+    ${extras||''}</div>`;
+}
+
+function render(){
+  document.getElementById('clock').textContent = clockStr();
+  document.getElementById('supWater').textContent = Math.round(S.waterOz);
+  document.getElementById('supCanteens').textContent = (S.waterOz/OZ_PER_CANTEEN).toFixed(1);
+  document.getElementById('supRations').textContent = S.rations.toFixed(2).replace(/\.00$/,'');
+
+  const wrap = document.getElementById('cards');
+  wrap.innerHTML = '';
+  for(const cs of S.chars){
+    if(S.view!=='all' && S.view!==cs.id) continue;
+    const c = cfg(cs.id);
+    const ex = exhaustion(cs), t = tierOf(ex);
+    const uncon = cs.strain>=cs.st && cs.st>0;
+    const dead  = cs.wounds>cs.wt && cs.wt>0;
+    const div = document.createElement('div');
+    div.className = 'card'+(dead?' dead':uncon?' uncon':'');
+    div.innerHTML = `
+      <div class="cardhead">
+        <div><span class="cname">${c.name}</span> ${dead?'☠':uncon?'💫':''}
+          <div class="cmeta">${c.species} · ${c.h} · ${c.build} · needs ${c.waterOz} oz + ${(3*c.rations)} rations/day</div>
+        </div>
+        <select onchange="setAct('${cs.id}',this.value)" title="Current activity">
+          ${Object.entries(ACTS).map(([k,a])=>`<option value="${k}" ${cs.activity===k?'selected':''}>${a.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="trait">${c.trait}</div>
+      ${needRow(cs,'water','💧 Thirst',
+        `<button class="mini" onclick="drink('${cs.id}',5)">5oz</button><button class="mini" onclick="drink('${cs.id}',10)">10oz</button><button class="mini" onclick="drink('${cs.id}',20)">🥤20</button>`)}
+      ${needRow(cs,'hunger','🍞 Hunger',
+        `<button class="mini" onclick="eat('${cs.id}',0.5)">snack</button><button class="mini" onclick="eat('${cs.id}',1)">meal</button>`)}
+      ${needRow(cs,'sleep','😴 Sleep')}
+      ${needRow(cs,'rest','⚡ Fatigue')}
+      <div class="exwrap">
+        <div class="needrow">
+          <span class="needlabel">Exhaust.</span>
+          <div class="barwrap exbar"><div class="bar" style="width:${ex}%;background:${t.color}"></div><span class="barval">${Math.round(ex)}</span></div>
+          <span class="tierbadge" style="background:${t.color};color:#000">${t.name}</span>
+        </div>
+        <div class="fx">${dead?'<b class="lb">☠ Wound threshold exceeded — dying/dead without immediate medical aid.</b><br>':''}${uncon&&!dead?'<b class="lw">💫 Strain threshold exceeded — unconscious until strain recovers.</b><br>':''}${t.fx}</div>
+        <div class="tallies">
+          <span class="strain">Strain <b>${cs.strain}</b>/<input type="number" value="${cs.st}" style="width:46px" onchange="setThresh('${cs.id}','st',this.value)" title="Strain threshold"></span>
+          <button class="mini" onclick="adj('${cs.id}','strain',-1)">−</button><button class="mini" onclick="adj('${cs.id}','strain',1)">+</button>
+          <span class="wounds">Wounds <b>${cs.wounds}</b>/<input type="number" value="${cs.wt}" style="width:46px" onchange="setThresh('${cs.id}','wt',this.value)" title="Wound threshold"></span>
+          <button class="mini" onclick="adj('${cs.id}','wounds',-1)">−</button><button class="mini" onclick="adj('${cs.id}','wounds',1)">+</button>
+        </div>
+      </div>`;
+    wrap.appendChild(div);
+  }
+}
+
+function setAct(id,v){ S.chars.find(x=>x.id===id).activity=v; render(); }
+function setEnv(v){ S.env=v; logMsg(`🌍 Environment is now ${ENVS[v].label}.`); render(); }
+function setView(v){ S.view=v; render(); }
+function setThresh(id,k,v){ S.chars.find(x=>x.id===id)[k]=parseInt(v)||0; render(); }
+function adj(id,k,d){ const cs=S.chars.find(x=>x.id===id); cs[k]=Math.max(0,cs[k]+d); render(); }
+function editNeed(id,key){
+  const cs=S.chars.find(x=>x.id===id);
+  const v=prompt(`Set ${key} (0 = satisfied, 100 = critical) for ${cfg(id).name}:`, Math.round(cs[key]));
+  if(v!==null && !isNaN(+v)){ cs[key]=Math.max(0,Math.min(100,+v)); render(); }
+}
+function editSupply(k){
+  if(k==='water'){ const v=prompt('Set party water (oz):', Math.round(S.waterOz)); if(v!==null&&!isNaN(+v)) S.waterOz=Math.max(0,+v); }
+  else { const v=prompt('Set party rations:', S.rations); if(v!==null&&!isNaN(+v)) S.rations=Math.max(0,+v); }
+  render();
+}
+function addSupply(w,r){ S.waterOz+=w; S.rations+=r; render(); }
+
+function logMsg(msg, cls){
+  S.log.unshift({t:clockStr(), m:msg, c:cls||''});
+  S.log = S.log.slice(0,80);
+  const el=document.getElementById('log');
+  el.innerHTML = '<p><b>— Event log —</b></p>' + S.log.map(l=>`<p class="${l.c}"><b>${l.t}</b> · ${l.m}</p>`).join('');
+}
+
+function showTab(t){
+  document.getElementById('tracker').style.display = t==='tracker'?'block':'none';
+  document.getElementById('rules').style.display   = t==='rules'?'block':'none';
+  document.getElementById('tabT').className = t==='tracker'?'on':'';
+  document.getElementById('tabR').className = t==='rules'?'on':'';
+}
+
+/* ============ SAVE / LOAD ============ */
+function exportState(){
+  const blob = new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `survival_day${Math.floor(S.hour/24)+1}.json`;
+  a.click();
+}
+function importState(inp){
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = e => { try{ S = JSON.parse(e.target.result); rebuildLog(); render(); }catch(err){ alert('Invalid save file.'); } };
+  r.readAsText(f);
+  inp.value='';
+}
+function rebuildLog(){
+  const el=document.getElementById('log');
+  el.innerHTML = '<p><b>— Event log —</b></p>' + (S.log||[]).map(l=>`<p class="${l.c}"><b>${l.t}</b> · ${l.m}</p>`).join('');
+}
+function resetAll(){ if(confirm('Reset everything to Day 1 defaults?')){ S=freshState(); rebuildLog(); render(); } }
+
+/* ============ RULES REFERENCE ============ */
+function buildRules(){
+  const envRows = Object.values(ENVS).map(e=>`<tr><td>${e.label}</td><td>×${e.water}</td><td>×${e.hunger}</td><td>×${e.rest}</td></tr>`).join('');
+  const actRows = Object.values(ACTS).map(a=>`<tr><td>${a.label}</td><td>×${a.water}</td><td>×${a.hunger}</td><td>${a.rest>0?'+':''}${a.rest}/hr</td></tr>`).join('');
+  const charRows = CHARS.map(c=>`<tr><td><b>${c.name}</b></td><td>${c.species}</td><td>${c.h}</td><td>${c.waterOz} oz (${(c.waterOz/OZ_PER_CANTEEN).toFixed(1)} canteens)</td><td>${c.rations}/meal · ${3*c.rations}/day</td><td>${c.trait}</td></tr>`).join('');
+  const tierRows = TIERS.map(t=>`<tr><td style="color:${t.color};font-weight:700">${t.name}</td><td>${t.min}${t.min<90?'–'+((TIERS[TIERS.indexOf(t)+1]?.min-1)??100):'–100'}</td><td>${t.fx}</td></tr>`).join('');
+  document.getElementById('rules').innerHTML = `
+  <h2>How it works</h2>
+  <p>Each character has four needs rated <b>0 (satisfied) → 100 (critical)</b>. Needs rise every hour based on <b>environment</b>, <b>activity</b>, and the character's <b>species &amp; body size</b>. They combine into a weighted <b>Exhaustion score</b>:</p>
+  <p style="text-align:center"><b>Exhaustion = 40% Thirst + 25% Sleep + 20% Hunger + 15% Fatigue</b><br>+8 for <i>each</i> need at 70+ (deprivations compound) · × species resilience modifier</p>
+  <p>Thirst is weighted heaviest because dehydration kills in ~3 days; sleep debt degrades judgment within 1–2 days; starvation takes weeks but weakens steadily; fatigue recovers quickly with rest.</p>
+
+  <h2>Baseline depletion (temperate, light activity)</h2>
+  <table><tr><th>Need</th><th>Rate</th><th>Real-world anchor</th></tr>
+  <tr><td>💧 Thirst</td><td>+1.4/hr</td><td>0 → 100 in ~3 days without water; wounds begin at 90</td></tr>
+  <tr><td>😴 Sleep</td><td>+2.1/hr awake</td><td>hits 100 after ~48 hrs awake; 8 hrs sleep (10 for Kata) fully restores</td></tr>
+  <tr><td>🍞 Hunger</td><td>+1.5/hr</td><td>very hungry after a day; at 100, starvation deals 1 wound / 6 hrs</td></tr>
+  <tr><td>⚡ Fatigue</td><td>varies by activity</td><td>recovers −5/hr resting, −8/hr sleeping</td></tr></table>
+
+  <h2>Environment multipliers</h2>
+  <table><tr><th>Environment</th><th>Thirst</th><th>Hunger</th><th>Fatigue</th></tr>${envRows}</table>
+  <p>Cold environments burn calories for warmth; heat drains water; thin atmosphere exhausts the body faster. Species adaptations (Twi'lek heat tolerance, Zabrak cold tolerance) shrink the relevant penalty.</p>
+
+  <h2>Activity multipliers</h2>
+  <table><tr><th>Activity</th><th>Thirst</th><th>Hunger</th><th>Fatigue</th></tr>${actRows}</table>
+
+  <h2>Character requirements (per day, temperate)</h2>
+  <table><tr><th>Character</th><th>Species</th><th>Height</th><th>Water / day</th><th>Rations</th><th>Traits</th></tr>${charRows}</table>
+  <p><b>Units:</b> 1 canteen = ${OZ_PER_CANTEEN} oz. 1 ration = 1 full meal for the smallest consumers (Pike &amp; Kata); larger characters need more rations per meal. A full meal restores 40 hunger; a snack (½ meal) restores 20. Drinking a full day's water ration restores ~33 thirst (one day's worth).</p>
+
+  <h2>Exhaustion effects</h2>
+  <table><tr><th>Tier</th><th>Score</th><th>Effects</th></tr>${tierRows}</table>
+
+  <h2>Need-specific dangers</h2>
+  <table><tr><th>Condition</th><th>Effect</th></tr>
+  <tr><td>💧 Thirst ≥ 90</td><td><b>1 wound per hour</b> (ignores soak) — organ failure from dehydration</td></tr>
+  <tr><td>🍞 Hunger at 100</td><td><b>1 wound per 6 hours</b> — the body consumes itself</td></tr>
+  <tr><td>😴 Sleep ≥ 90</td><td>GM option: hallucinations &amp; microsleeps — upgrade difficulty of Vigilance/Perception once more. At 100 the body forces collapse into sleep.</td></tr>
+  <tr><td>Exhaustion 90+ without lethal thirst/hunger</td><td>Collapse &amp; unconsciousness rather than wounds — sleep deprivation and fatigue alone won't kill, but leave the character helpless</td></tr>
+  <tr><td>Strain ≥ threshold</td><td>Unconscious until strain recovers below threshold</td></tr>
+  <tr><td>Wounds &gt; threshold</td><td>Critical Injury; dying without medical aid per core rules</td></tr></table>
+
+  <h2>Recovery</h2>
+  <p><b>Sleep</b>: a full night (8 hrs; 10 for Kata) zeroes sleep debt and heavily restores fatigue. <b>Strain</b> from exhaustion recovers per core rules (Cool/Discipline after encounters, full night's rest) — clear it manually with the − button. <b>Wounds</b> from dehydration/starvation heal only via medicine, stimpacks, or bacta <i>after</i> the underlying need is back below 50. Exhaustion has no separate recovery — satisfy the needs and the score falls automatically.</p>
+  <p style="color:var(--dim)">💡 Print this tab (Ctrl/Cmd+P) for a paper reference — only the rules print, not the tracker.</p>`;
+}
+
+/* ============ INIT ============ */
+function init(){
+  S = freshState();
+  const es=document.getElementById('envSel');
+  es.innerHTML = Object.entries(ENVS).map(([k,e])=>`<option value="${k}">${e.label}</option>`).join('');
+  const vs=document.getElementById('viewSel');
+  vs.innerHTML = `<option value="all">👥 Whole party</option>` + CHARS.map(c=>`<option value="${c.id}">${c.name} only</option>`).join('');
+  buildRules();
+  logMsg('Tracker initialized — Day 1, 08:00. May the Force sustain you.');
+  render();
+}
+init();
+</script>
+</body>
+</html>
